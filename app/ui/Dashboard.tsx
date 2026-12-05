@@ -373,7 +373,7 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
         .filter((e) => e.status === "Concluído" && e.date < period.start)
         .reduce((v, e) => v + (e.type === "Entrada" ? e.cents : -e.cents), 0)
     : 0;
-  const pageInfo = navigation.find((n) => n.id === page)!;
+  const pageInfo = navigation.find((n) => n.id === page) ?? navigation[0];
   const periodBtn = (
     <button
       className="period-btn"
@@ -431,9 +431,9 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
           </button>
         </div>
         <div className="nav-group">GERENCIAMENTO</div>
-        <nav>{navigation.slice(0, 4).map(renderNav)}</nav>
+        <nav>{navigation.filter((nav) => nav.id !== "calc").map(renderNav)}</nav>
         <div className="nav-group nav-second">FERRAMENTAS</div>
-        <nav>{renderNav(navigation[4])}</nav>
+        <nav>{navigation.filter((nav) => nav.id === "calc").map(renderNav)}</nav>
         <div className="side-bottom">
           <div className="store-ic">
             <Store size={18} />
