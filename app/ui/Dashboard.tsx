@@ -38,6 +38,7 @@ import {
   today,
 } from "../../lib/gestao/model";
 import { Totals, Flow, Spending, Revenue, EntryTable } from "./Reports";
+import { SmartAnalysis } from "./SmartAnalysis";
 import { weekPeriod, withinPeriod } from "../../lib/gestao/period";
 import type { Period } from "../../lib/gestao/period";
 import { Modal, EntryForm, ItemForm, MoveForm, Calculator } from "./Forms";
@@ -48,7 +49,7 @@ const navigation = [
   { id: "cash", label: "Fluxo de caixa", icon: ArrowLeftRight },
   { id: "stock", label: "Estoque", icon: Boxes },
   { id: "buy", label: "Lista de compras", icon: ShoppingBasket },
-  { id: "calc", label: "Simulador de lucro", icon: CalcIcon },
+  { id: "calc", label: "Simulador inteligente", icon: CalcIcon },
 ] as const;
 type PageId = (typeof navigation)[number]["id"];
 type ModalState =
@@ -513,7 +514,7 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
                       stock:
                         "Confira as quantidades e defina quando repor cada item.",
                       buy: "Veja o que comprar para chegar ao estoque desejado.",
-                      calc: "Calcule o custo do copo, o preço de venda e o lucro estimado.",
+                      calc: "Entenda os resultados, investigue despesas e simule melhorias para o negócio.",
                       overview: "",
                     }[page]
                   }
@@ -886,7 +887,13 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
                 </>
               )}
               {page === "calc" && (
-                <Calculator initial={data.plan} busy={busy} save={save} />
+                <>
+                  <SmartAnalysis entries={entries} period={period} setPeriod={setPeriod} openPeriod={() => open({ kind: "period" })} periodLabel={periodName(period)} prior={prior} openEntry={openEntry} onCategory={(category, kind) => { go("cash"); setType(kind); setStatus("Concluído"); setCashCategory(category); }} />
+                  <details className="box" style={{marginTop:16}}>
+                    <summary style={{cursor:"pointer",fontWeight:600}}>Calculadora de preço e lucro projetado</summary>
+                    <div style={{marginTop:16}}><Calculator initial={data.plan} busy={busy} save={save} /></div>
+                  </details>
+                </>
               )}
             </>
           )}
