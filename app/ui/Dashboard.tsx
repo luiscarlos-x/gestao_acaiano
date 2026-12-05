@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   ArrowLeftRight,
   Boxes,
-  ShoppingBasket,
   Calculator as CalcIcon,
   Menu,
   X,
@@ -15,11 +14,9 @@ import {
   Store,
   PanelLeft,
   Bell,
-  ArrowRight,
   Search,
   Download,
   SlidersHorizontal,
-  PackageCheck,
   ClipboardList,
   Check,
   AlertCircle,
@@ -48,7 +45,6 @@ const navigation = [
   { id: "overview", label: "Visão geral", icon: LayoutDashboard },
   { id: "cash", label: "Fluxo de caixa", icon: ArrowLeftRight },
   { id: "stock", label: "Estoque", icon: Boxes },
-  { id: "buy", label: "Lista de compras", icon: ShoppingBasket },
   { id: "calc", label: "Simulador inteligente", icon: CalcIcon },
 ] as const;
 type PageId = (typeof navigation)[number]["id"];
@@ -500,7 +496,7 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
                   PAINEL DA AÇAÍTERIA
                 </div>
                 <h1>Visão geral</h1>
-                <p>Seu caixa, estoque e compras em um só lugar.</p>
+                <p>Seu caixa, estoque e resultados em um só lugar.</p>
               </div>
             </section>
           ) : (
@@ -513,7 +509,6 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
                       cash: "Registre e acompanhe as entradas e saídas da loja.",
                       stock:
                         "Confira as quantidades e defina quando repor cada item.",
-                      buy: "Veja o que comprar para chegar ao estoque desejado.",
                       calc: "Entenda os resultados, investigue despesas e simule melhorias para o negócio.",
                       overview: "",
                     }[page]
@@ -801,91 +796,6 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
                   </div>
                 </>
               )}
-              {page === "buy" && (
-                <>
-                  <div className="box buy-panel">
-                    <div className="widget-head">
-                      <div>
-                        <h3>Reposição necessária</h3>
-                        <p>Itens que atingiram o estoque mínimo</p>
-                      </div>
-                      <span className="count-pill">
-                        {restock.length}{" "}
-                        {restock.length === 1 ? "item" : "itens"}
-                      </span>
-                    </div>
-                    {restock.length ? (
-                      <div className="buy-list">
-                        {restock.map((i) => (
-                          <div key={i.id}>
-                            <span className="buy-icon">
-                              <ShoppingBasket size={21} />
-                            </span>
-                            <span>
-                              <b>{i.name}</b>
-                              <small>
-                                Restam {numberPt(i.qty!)} {i.unit} · Desejado{" "}
-                                {numberPt(i.target!)} {i.unit}
-                              </small>
-                            </span>
-                            <strong>
-                              Comprar {numberPt(i.target! - i.qty!)} {i.unit}
-                            </strong>
-                            <button
-                              className="secondary"
-                              onClick={() => open({ kind: "move", item: i })}
-                            >
-                              Registrar compra
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="empty">
-                        <PackageCheck />
-                        <b>
-                          {uncounted.length === stock.length && stock.length
-                            ? "Aguardando a primeira contagem"
-                            : "Nenhum item conferido precisa de reposição"}
-                        </b>
-                        <span>
-                          {uncounted.length
-                            ? "Confira as quantidades em estoque para completar sua lista."
-                            : "Os itens estão acima do mínimo definido."}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  {uncounted.length > 0 && (
-                    <button
-                      className="inventory-callout"
-                      onClick={() => stockJump("A conferir")}
-                    >
-                      <ClipboardList />
-                      <span>
-                        <b>{uncounted.length} itens aguardam conferência</b>
-                        <small>
-                          Informe as quantidades e os limites de reposição.
-                        </small>
-                      </span>
-                      <ArrowRight size={18} />
-                    </button>
-                  )}
-                  {stock.some((i) => stockState(i) === "Em dia") && (
-                    <button
-                      className="inventory-callout"
-                      onClick={() => stockJump("Em dia")}
-                    >
-                      <PackageCheck />
-                      <span>
-                        <b>Itens com estoque em dia</b>
-                        <small>Veja o que pode ficar fora desta compra.</small>
-                      </span>
-                      <ArrowRight size={18} />
-                    </button>
-                  )}
-                </>
-              )}
               {page === "calc" && (
                 <>
                   <SmartAnalysis entries={entries} period={period} setPeriod={setPeriod} openPeriod={() => open({ kind: "period" })} periodLabel={periodName(period)} prior={prior} openEntry={openEntry} onCategory={(category, kind) => { go("cash"); setType(kind); setStatus("Concluído"); setCashCategory(category); }} />
@@ -975,11 +885,11 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
                 </span>
                 <ChevronRight />
               </button>
-              <button onClick={() => go("buy")}>
-                <ShoppingBasket />
+              <button onClick={() => stockJump("Repor")}>
+                <Boxes />
                 <span>
                   <b>{restock.length} itens para repor</b>
-                  <small>Abrir lista de compras</small>
+                  <small>Ver itens para repor no estoque</small>
                 </span>
                 <ChevronRight />
               </button>
