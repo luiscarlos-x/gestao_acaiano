@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState } from "react";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -76,7 +77,7 @@ export function Totals({ entries }: { entries: Entry[] }) {
   );
 }
 export function Flow({ entries, prior }: { entries: Entry[]; prior: number }) {
-  const [mode, setMode] = useState<"saldo" | "movimento">("saldo"),
+  const [mode, setMode] = useState<"comparacao" | "saldo" | "movimento">("comparacao"),
     [active, setActive] = useState<number | null>(null);
   const completed = sortEntries(
     entries.filter((e) => e.status === "Concluído"),
@@ -91,6 +92,9 @@ export function Flow({ entries, prior }: { entries: Entry[]; prior: number }) {
         </div>
       </section>
     );
+  if (mode === "comparacao") {
+    return <DailyFlow entries={completed} onModeChange={(value) => { setMode(value); setActive(null); }} />;
+  }
   const W = 600,
     H = 158,
     top = 12,
@@ -152,6 +156,7 @@ export function Flow({ entries, prior }: { entries: Entry[]; prior: number }) {
             setActive(null);
           }}
         >
+          <option value="comparacao">Receitas e despesas</option>
           <option value="saldo">Saldo</option>
           <option value="movimento">Movimento</option>
         </select>
@@ -253,6 +258,60 @@ export function Flow({ entries, prior }: { entries: Entry[]; prior: number }) {
         <i className="line-key" />
         {mode === "saldo" ? "Saldo acumulado" : "Movimento realizado"}
         <span>Valores em R$</span>
+      </div>
+    </section>
+  );
+}
+function DailyFlow({ entries, onModeChange }: {
+  entries: Entry[];
+  onModeChange: (value: "comparacao" | "saldo" | "movimento") => void;
+}) {
+  const gradientId = useId().replace(/:/g, "");
+  const daily = new Map<string, { date: string; Receitas: number; Despesas: number }>();
+  for (const entry of entries) {
+    const day = daily.get(entry.date) ?? { date: entry.date, Receitas: 0, Despesas: 0 };
+    day[entry.type === "Entrada" ? "Receitas" : "Despesas"] += entry.cents;
+    daily.set(entry.date, day);
+  }
+  const data = [...daily.values()].sort((a, b) => a.date.localeCompare(b.date));
+  return (
+    <section className="box flow">
+      <div className="widget-head">
+        <div>
+          <h3>Evolução do caixa</h3>
+          <p>Receitas e despesas concluídas por dia</p>
+        </div>
+        <select className="mini-select" aria-label="Indicador do gráfico" value="comparacao"
+          onChange={(event) => onModeChange(event.target.value as "comparacao" | "saldo" | "movimento")}>
+          <option value="comparacao">Receitas e despesas</option>
+          <option value="saldo">Saldo</option>
+          <option value="movimento">Movimento</option>
+        </select>
+      </div>
+      <div style={{ background: "#161A1D", color: "#F5F5F5", borderRadius: 12, padding: "16px 12px", minWidth: 0 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, fontSize: 12, marginBottom: 12 }}>
+          <span><span style={{ color: "#A1DD54" }}>●</span> Receitas</span>
+          <span><span style={{ color: "#C58BF0" }}>●</span> Despesas</span>
+        </div>
+        <div style={{ width: "100%", height: 230, minWidth: 0 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 4 }} accessibilityLayer>
+              <defs>
+                <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="#A1DD54" stopOpacity={0.18} />
+                  <stop offset="100%" stopColor="#A1DD54" stopOpacity={0.01} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke="#383E43" strokeDasharray="3 5" />
+              <XAxis dataKey="date" tickFormatter={(date: string) => dayLabel(date)} tick={{ fill: "#C4C8CC", fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={20} />
+              <YAxis tickFormatter={(value: number) => numberPt(value / 100)} tick={{ fill: "#C4C8CC", fontSize: 11 }} axisLine={false} tickLine={false} width={62} />
+              <Tooltip labelFormatter={(label) => dayLabel(String(label))} formatter={(value) => brl(Number(value))} contentStyle={{ background: "#24292D", border: "1px solid #454B50", borderRadius: 8, color: "#F5F5F5" }} labelStyle={{ color: "#F5F5F5" }} />
+              <Area type="linear" dataKey="Receitas" stroke="#A1DD54" strokeWidth={2.5} fill={`url(#${gradientId})`} dot={data.length === 1} activeDot={{ r: 5 }} isAnimationActive={false} />
+              <Area type="linear" dataKey="Despesas" stroke="#B86AE3" strokeWidth={2.5} fill="none" dot={data.length === 1} activeDot={{ r: 5 }} isAnimationActive={false} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{ fontSize: 11, color: "#C4C8CC", textAlign: "right" }}>Valores em R$ · dias com lançamentos</div>
       </div>
     </section>
   );
