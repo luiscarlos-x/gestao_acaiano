@@ -27,6 +27,7 @@ import {
 import type { Entry, Item, State } from "../../lib/gestao/model";
 import {
   brl,
+  entryQuantity,
   dayLabel,
   monthLabel,
   numberPt,
@@ -187,40 +188,36 @@ function PeriodForm({
     </>
   );
 }
-function downloadCSV(rows: Entry[]) {
+function downloadCSV(rows: Entry[], type: string) {
   const encode = (x: string) =>
     '"' + (/^[=+@\-\t\r]/.test(x) ? "'" : "") + x.replaceAll('"', '""') + '"';
-  const data = [
-    [
-      "Data",
-      "Descrição",
-      "Categoria",
-      "Tipo",
-      "Valor (R$)",
-      "Forma de pagamento",
-      "Status",
-    ],
-    ...rows.map((e) => [
-      e.date,
-      e.description,
-      e.category,
-      e.type,
-      (e.cents / 100).toFixed(2).replace(".", ","),
-      e.payment,
-      e.status,
-    ]),
-  ]
-    .map((r) => r.map(encode).join(";"))
-    .join("\r\n");
-  const url = URL.createObjectURL(
-    new Blob(["\uFEFF" + data], { type: "text/csv;charset=utf-8;" }),
-  );
+  const money = (value: number) => value.toFixed(2).replace(".", ",");
+  const header = ["Descrição", "Quantidade", "Valor unitário (R$)", "Valor total (R$)", "Data", "Categoria", "Tipo", "Status", "Forma de pagamento"].map(encode).join(";");
+  const lines = rows.map(e => {
+    const qty = entryQuantity(e);
+    return [
+      encode(e.description),
+      qty == null ? "" : String(qty),
+      qty == null ? "" : money(e.cents / 100 / qty),
+      money(e.cents / 100),
+      encode(e.date.split("-").reverse().join("/")),
+      encode(e.category),
+      encode(e.type),
+      encode(e.status),
+      encode(e.payment),
+    ].join(";");
+  });
+  const data = ["sep=;", header, ...lines].join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + data], {type:"text/csv;charset=utf-8;"}));
   const a = document.createElement("a");
   a.href = url;
-  a.download = "acaiano-fluxo-de-caixa.csv";
+  a.download = "acaiano-" + (type === "Entrada" ? "entradas" : type === "Saída" ? "saidas" : "fluxo-de-caixa") + ".csv";
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
 function normalize(s: string) {
   return s
     .normalize("NFD")
@@ -603,10 +600,10 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
                     </h2>
                     <button
                       className="secondary"
-                      onClick={() => downloadCSV(filtered)}
+                      onClick={() => downloadCSV(filtered, type)}
                     >
                       <Download size={15} />
-                      Exportar CSV
+                      Exportar Excel (CSV)
                     </button>
                   </div>
                   <div className="filterbar">
@@ -620,7 +617,7 @@ export default function Dashboard({ initial, userEmail }: { initial: State | nul
                       />
                     </label>
                     <select
-                      aria-label="Filtrar por tipo"
+                      aria-label="Filtrar por tipo de lançamento e exportação"
                       value={type}
                       onChange={(e) => setType(e.target.value)}
                     >
