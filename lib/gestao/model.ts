@@ -6,9 +6,17 @@ export type Entry = {
   category: string;
   type: "Entrada" | "Saída";
   cents: number;
+  quantity?: number | null;
   payment: string;
   status: "Pendente" | "Concluído";
 };
+/** Older entries only recorded quantity in an explicit description suffix. */
+export function entryQuantity(e: Entry): number | null {
+  if (Number.isSafeInteger(e.quantity) && (e.quantity ?? 0) > 0) return e.quantity!;
+  const match = e.description.match(/\((\d+) un\)\s*$/i);
+  const n = match ? Number(match[1]) : 0;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
 export type Item = {
   id: string;
   name: string;
