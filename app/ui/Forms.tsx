@@ -11,6 +11,7 @@ import {
 import type { Entry, Item, Plan } from "../../lib/gestao/model";
 import {
   categories,
+  entryQuantity,
   methods,
   today,
   units,
@@ -110,18 +111,18 @@ export function EntryForm({
     [confirm, setConfirm] = useState(false);
   const [status, setStatus] = useState(entry?.status ?? "Concluído");
 
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState<number | "">(() => entry ? entryQuantity(entry) ?? "" : 1);
   const [unitPrice, setUnitPrice] = useState<string>(() =>
-    entry ? (entry.cents / 100).toFixed(2) : "",
+    entry && entryQuantity(entry) ? (entry.cents / 100 / entryQuantity(entry)!).toFixed(2) : "",
   );
   const [total, setTotal] = useState<string>(() =>
     entry ? (entry.cents / 100).toFixed(2) : "",
   );
 
-  function handleQtyChange(newQty: number) {
+  function handleQtyChange(newQty: number | "") {
     setQty(newQty);
     const u = parseFloat(unitPrice.replace(",", "."));
-    if (!isNaN(u) && newQty > 0) {
+    if (!isNaN(u) && typeof newQty === "number" && newQty > 0) {
       setTotal((newQty * u).toFixed(2));
     }
   }
@@ -129,7 +130,7 @@ export function EntryForm({
   function handleUnitPriceChange(val: string) {
     setUnitPrice(val);
     const u = parseFloat(val.replace(",", "."));
-    if (!isNaN(u) && qty > 0) {
+    if (!isNaN(u) && typeof qty === "number" && qty > 0) {
       setTotal((qty * u).toFixed(2));
     } else if (!val) {
       setTotal("");
@@ -139,7 +140,7 @@ export function EntryForm({
   function handleTotalChange(val: string) {
     setTotal(val);
     const t = parseFloat(val.replace(",", "."));
-    if (!isNaN(t) && qty > 0) {
+    if (!isNaN(t) && typeof qty === "number" && qty > 0) {
       setUnitPrice((t / qty).toFixed(2));
     } else if (!val) {
       setUnitPrice("");
@@ -151,10 +152,7 @@ export function EntryForm({
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        let description = String(f.get("description")).trim();
-        if (qty > 1 && !new RegExp(`\\b${qty}\\b`).test(description)) {
-          description = `${description} (${qty} un)`;
-        }
+        const description = String(f.get("description")).trim();
         const totalNum = parseFloat(total.replace(",", "."));
         const cents = Math.round((isNaN(totalNum) ? 0 : totalNum) * 100);
 
@@ -171,6 +169,7 @@ export function EntryForm({
                 status,
                 payment: String(f.get("payment")),
                 cents,
+                quantity: qty === "" ? null : qty,
               },
             },
             "Lançamento salvo.",
@@ -220,11 +219,11 @@ export function EntryForm({
             type="number"
             min="1"
             step="1"
-            required
+            max={10000000}
             value={qty}
             onChange={(e) => {
               const val = parseInt(e.target.value, 10);
-              handleQtyChange(isNaN(val) || val < 1 ? 1 : val);
+              handleQtyChange(isNaN(val) || val < 1 ? "" : val);
             }}
           />
         </label>
@@ -255,7 +254,7 @@ export function EntryForm({
             placeholder="0,00"
             style={{ fontWeight: 650, color: "var(--purple)" }}
           />
-          {qty > 1 && total && (
+          {typeof qty === "number" && qty > 1 && total && (
             <small
               style={{
                 color: "var(--muted)",
