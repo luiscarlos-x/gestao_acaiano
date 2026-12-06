@@ -88,6 +88,7 @@ export async function readState(owner: string): Promise<State> {
     category: e.category,
     type: e.type,
     cents: Number(e.cents),
+    quantity: e.quantity == null ? null : Number(e.quantity),
     payment: e.payment,
     status: e.status,
   }));
@@ -145,6 +146,7 @@ const entry = z.object({
   category: textValue,
   type: z.enum(["Entrada", "Saída"]),
   cents: amount,
+  quantity: z.number().int().min(1).max(10000000).nullable().optional(),
   payment,
   status: z.enum(["Pendente", "Concluído"]),
 });
@@ -247,6 +249,7 @@ export async function mutate(owner: string, raw: unknown) {
       category: r.category,
       type: r.type,
       cents: r.cents,
+      quantity: r.quantity === undefined ? existing?.quantity ?? null : r.quantity,
       payment: r.payment,
       status: r.status,
     });
